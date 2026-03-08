@@ -90,8 +90,8 @@ def run_svc(
     source_vocal: str,
     target_timbre: str,
     accompany_file: Optional[str],
-    svc_checkpoint: str,
-    svc_config: str,
+    svc_ckpt: str,
+    svc_cfg: str,
     svc_steps: int,
     svc_cuda_index: int,
     svc_fp16: bool,
@@ -132,7 +132,7 @@ def run_svc(
     args.output = "./outputs"
     os.makedirs(args.output, exist_ok=True)
 
-    model_bundle = load_models_api(args, device=args.cuda)
+    # model_bundle = load_models_api(args, device=args.cuda)
     vc_path = run_inference(args, model_bundle, device=args.cuda)
 
     mixed_out = None
@@ -155,8 +155,8 @@ def run_pipeline(
     sep_checkpoint_path: str,
     sep_device_id: int,
     # svc settings
-    svc_checkpoint: str,
-    svc_config: str,
+    svc_ckpt: str,
+    svc_cfg: str,
     svc_steps: int,
     svc_cuda_index: int,
     svc_fp16: bool,
@@ -218,7 +218,7 @@ def build_ui():
                 sep_device_inp = gr.Number(value=0, label="Separation GPU (device id)", precision=0, info="Use 0 for default; on CPU-only, it will fallback automatically")
             with gr.Group():
                 gr.Markdown("**SVC Settings**")
-                svc_ckpt_inp = gr.Textbox(value="", label="SVC Checkpoint", info="Path to SVC .pt weights")
+                svc_ckpt_inp = gr.Textbox(value="checkpoints\YingMusic-SVC-full.pt", label="SVC Checkpoint", info="Path to SVC .pt weights")
                 svc_cfg_inp = gr.Textbox(value=default_svc_cfg, label="SVC Config", info="YAML config path (defaults to configs/YingMusic-SVC.yml if present)")
                 svc_steps_inp = gr.Number(value=100, label="Diffusion Steps", precision=0, info="Higher is steadier but slower; 100 is a good balance")
                 svc_cuda_inp = gr.Number(value=0, label="SVC GPU (cuda)", precision=0, info="GPU index when multiple GPUs are available")
@@ -347,6 +347,32 @@ def build_ui():
         gr.Markdown("— Enjoy —")
         return demo
 
+import sys
+current_dir = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(current_dir)
+
+import argparse
+parser = argparse.ArgumentParser(
+    description="YingMusic-SVC WebUI",
+    formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+)
+parser.add_argument("--port", type=int, default=7860, help="Port to run the web UI on")
+parser.add_argument("--host", type=str, default="0.0.0.0", help="Host to run the web UI on")
+parser.add_argument("--model_file", type=str, default="checkpoints/YingMusic-SVC-full.pt", help="Model checkpoints file")
+parser.add_argument("--model_config", type=str, default="configs/YingMusic-SVC.yml", help="Model config yaml file")
+parser.add_argument("--fp16", action="store_true", default=False, help="Use FP16 for inference if available")
+
+cmd_args = parser.parse_args()
+
+_ensure_file_exists(cmd_args.model_config, "Model config file")
+_ensure_file_exists(cmd_args.model_file, "Model file")
+svc_checkpoint = cmd_args.model_file
+svc_config = cmd_args.model_config
+
+from my_inference import load_models_api, run_inference
+import torch
+device = "cuda:0" if torch.cuda.is_available() else "cpu"
+model_bundle = load_models_api({"checkpoint": svc_checkpoint, "config": svc_config}, device=device)
 
 if __name__ == "__main__":
     app = build_ui()

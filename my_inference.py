@@ -42,9 +42,9 @@ def crossfade(chunk1, chunk2, overlap):
     return chunk2
 
 def load_models_api(args, device=torch.device("cuda")):
-    dit_checkpoint_path = args.checkpoint
+    dit_checkpoint_path = args['checkpoint']
     print(f'load model from {dit_checkpoint_path}')
-    dit_config_path = args.config
+    dit_config_path = args['config']
     print(f'load config from {dit_config_path}')
     # f0 extractor
     from modules.rmvpe import RMVPE
