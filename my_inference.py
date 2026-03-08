@@ -94,7 +94,7 @@ def load_models_api(args, device=torch.device("cuda")):
         from modules.bigvgan import bigvgan
         bigvgan_name = model_params.vocoder.name
 
-        bigvgan_model = bigvgan.BigVGAN.from_pretrained(bigvgan_name, use_cuda_kernel=False)
+        bigvgan_model = bigvgan.BigVGAN.from_pretrained(bigvgan_name, use_cuda_kernel=False, local_files_only=True)
 
         #bigvgan_cache is not defined, and hence causing not defined error
         #bigvgan_model = bigvgan.BigVGAN.from_pretrained(bigvgan_cache, use_cuda_kernel=False) 
@@ -111,11 +111,9 @@ def load_models_api(args, device=torch.device("cuda")):
         # whisper
         from transformers import AutoFeatureExtractor, WhisperModel
         whisper_name = model_params.speech_tokenizer.name
-
-        whisper_model = WhisperModel.from_pretrained(whisper_name, torch_dtype=torch.float16).to(device)
+        whisper_model = WhisperModel.from_pretrained(whisper_name, torch_dtype=torch.float16, local_files_only=True).to(device)
         del whisper_model.decoder
-        whisper_feature_extractor = AutoFeatureExtractor.from_pretrained(whisper_name)
-
+        whisper_feature_extractor = AutoFeatureExtractor.from_pretrained(whisper_name, local_files_only=True)
         def semantic_fn(waves_16k):
             ori_inputs = whisper_feature_extractor([waves_16k.squeeze(0).cpu().numpy()],
                                                    return_tensors="pt",
